@@ -1,11 +1,30 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.concurrency import run_in_threadpool
 from app.models.analysis import AnalyzeRequest, AnalyzeResponse, AnalyzeUrlRequest
-from app.services.gemini_service import generate_analysis, AnalysisUnavailableError
+from app.services.analysis_service import analyze_text
+from app.services.gemini_service import AnalysisUnavailableError
 from app.services.extraction_service import extract_chapter_text, ChapterExtractionError, UnsupportedChapterUrlError
 
-app = FastAPI()
+from contextlib import asynccontextmanager
+from app.database import create_mongodb_client, get_database_name
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    client = create_mongodb_client()
+
+    try:
+        await client.admin.command("ping")
+        app.state.mongodb_client = client
+        app.state.mongodb = client[get_database_name()]
+        print("Connected to MongoDB Atlas")
+
+        yield
+
+    finally:
+        await client.close()
+        print("MongoDB connection closed")
+
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -19,9 +38,10 @@ def health():
     return {'status':'OK'}
 
 @app.post("/analyze", response_model= AnalyzeResponse)
-def analyze(request: AnalyzeRequest):
+async def analyze(body: AnalyzeRequest, http_request: Request):
+    collection = http_request.app.state.mongodb["grammar_rules"]
     try:
-        return generate_analysis(request.text)
+        return await analyze_text(collection, body.text)
     except AnalysisUnavailableError:
         raise HTTPException(
             status_code=503,
@@ -29,10 +49,11 @@ def analyze(request: AnalyzeRequest):
         )
 
 @app.post("/analyze-url", response_model=AnalyzeResponse)
-async def analyze_url(request: AnalyzeUrlRequest):
+async def analyze_url(body: AnalyzeUrlRequest, http_request: Request):
+    collection = http_request.app.state.mongodb["grammar_rules"]
     try:
-        text = await extract_chapter_text(str(request.url))
-        return await run_in_threadpool(generate_analysis, text[:200])
+        text = await extract_chapter_text(str(body.url))
+        return await analyze_text(collection, text)
     
     except UnsupportedChapterUrlError as exc:
         raise HTTPException(
