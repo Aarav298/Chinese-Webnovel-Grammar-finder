@@ -4,6 +4,7 @@ from app.models.analysis import AnalyzeRequest, AnalyzeResponse, AnalyzeUrlReque
 from app.services.analysis_service import analyze_text
 from app.services.gemini_service import AnalysisUnavailableError
 from app.services.extraction_service import extract_chapter_text, ChapterExtractionError, UnsupportedChapterUrlError
+from app.services.chapter_service import analyze_chapter
 
 from contextlib import asynccontextmanager
 from app.database import create_mongodb_client, get_database_name
@@ -50,10 +51,12 @@ async def analyze(body: AnalyzeRequest, http_request: Request):
 
 @app.post("/analyze-url", response_model=AnalyzeResponse)
 async def analyze_url(body: AnalyzeUrlRequest, http_request: Request):
-    collection = http_request.app.state.mongodb["grammar_rules"]
+    grammar_collection = http_request.app.state.mongodb["grammar_rules"]
+    chapters_collection = http_request.app.state.mongodb["chapters"]
+    analyses_collection = http_request.app.state.mongodb["chapter_analyses"]
+
     try:
-        text = await extract_chapter_text(str(body.url))
-        return await analyze_text(collection, text)
+        return await analyze_chapter(grammar_collection, chapters_collection, analyses_collection, str(body.url))
     
     except UnsupportedChapterUrlError as exc:
         raise HTTPException(
