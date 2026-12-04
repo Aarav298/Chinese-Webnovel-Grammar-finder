@@ -20,7 +20,7 @@ class GrammarRule(BaseModel):
 
     pattern: str = Field(min_length=1)
     name: str = Field(min_length=1)
-    hsk_level: int | None = Field(default=None, ge=1, le=6)
+    hsk_level: str | None = Field(default=None)
     explanation: str = Field(min_length=1)
     usage: str = Field(min_length=1)
     examples: list[GrammarExample] = Field(min_length=1)

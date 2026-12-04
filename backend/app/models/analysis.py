@@ -10,7 +10,7 @@ class AnalyzeUrlRequest(BaseModel):
 class SentenceAnalysis(BaseModel):
     sentence: str = Field(description="The original sentence")
     pattern: str | None = Field(default=None, description="The grammatical pattern in the sentence")
-    hsk_level: int | None = Field(default=None, ge=1, le=6, description="Approximate hsk level of the grammar point")
+    hsk_level: str | None = Field(default=None, description="Approximate hsk level of the grammar point")
     explanation: str | None = Field(default=None, description="A concise explanation in english of the grammar pattern")
 
 class AnalyzeResponse(BaseModel):

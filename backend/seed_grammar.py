@@ -1,73 +1,66 @@
 import asyncio
+import csv
+import json
+from pathlib import Path
 from app.database import create_mongodb_client, get_database_name
 from app.models.grammar import GrammarRule
 
+def load_grammar_rules() -> list[GrammarRule]:
+    file = Path(__file__).resolve().parent / "data" / "hsk_level_1_grammar.csv"
+
+    rules = []
+    seen_ids = set()
+
+    with file.open("r", encoding="utf-8-sig", newline="") as csv_file:
+        reader = csv.DictReader(csv_file)
+
+        for row in reader:
+            rule_id = row["grammar_rule_id"]
+
+            if rule_id in seen_ids:
+                raise ValueError(f"Duplicate grammar ID: {rule_id}")
+            
+            seen_ids.add(rule_id)
+
+            row["examples"] = json.loads(row["examples"])
+
+            rule = GrammarRule.model_validate(row)
+            rules.append(rule)
+
+    return rules
+
 async def main():
+    rules = load_grammar_rules()
     client = create_mongodb_client()
 
     try:
         database = client[get_database_name()]
         collection = database["grammar_rules"]
 
-        rule = GrammarRule(
-            _id="grammar_suiran_danshi",
-            pattern="虽然……但是……",
-            name="Although... nevertheless...",
-            hsk_level=None,
-            explanation=(
-                "Used to express a contrast between two clauses. "
-                "The first clause presents a situation, while the "
-                "second introduces a contrasting or unexpected result."
-            ),
-            usage="虽然 + clause 1，但是 + clause 2",
-            examples=[
-                {
-                    "chinese": "虽然今天很冷，但是我还是出去了。",
-                    "translation": (
-                        "Although it is cold today, "
-                        "I still went out."
-                    )
-                },
-                {
-                    "chinese": "虽然他很忙，但是他帮助了我。",
-                    "translation": (
-                        "Although he is busy, "
-                        "he helped me."
-                    )
-                }
-            ]
-        )
+        inserted=0
+        updated=0
+        unchanged=0
 
-        document = rule.model_dump(by_alias=True)
+        for rule in rules:
+            document = rule.model_dump(by_alias=True)
+            document.pop("_id")
 
-        result = await collection.update_one(
-            {"_id": rule.grammar_rule_id},
-            {"$setOnInsert": document},
-            upsert=True
-        )
+            result = await collection.update_one(
+                {"_id": rule.grammar_rule_id},
+                {"$set": document},
+                upsert=True
+            )
 
-        if result.upserted_id is not None:
-            print("Grammar rule inserted successfully!")
-        else:
-            print("Grammar rule already exists. No changes made.")
+            if result.upserted_id is not None:
+                inserted+=1
+            elif result.modified_count==1:
+                updated+=1
+            else:
+                unchanged+=1
 
-        stored_document = await collection.find_one(
-            {"_id": rule.grammar_rule_id}
-        )
-
-        if stored_document is None:
-            raise RuntimeError("Grammar rule was not found after insertion")
-
-        retrieved_rule = GrammarRule.model_validate(stored_document)
-
-        print("\nRetrieved grammar rule:")
-        print("ID:", retrieved_rule.grammar_rule_id)
-        print("Pattern:", retrieved_rule.pattern)
-        print("Explanation:", retrieved_rule.explanation)
-        print("Examples:", retrieved_rule.examples)
-
-        print("\nGrammar catalogue test PASSED!")
-
+        print("Inserted rules: ", inserted)
+        print("Updated rules: ", updated)
+        print("Unchanged rules: ", unchanged)
     finally:
         await client.close()
         print("MongoDB connection closed")

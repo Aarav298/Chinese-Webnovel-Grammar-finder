@@ -22,9 +22,7 @@ async def generate_analysis(text: str, grammar_candidates: list[GrammarRule]) ->
         f"""
         ID: {candidate.grammar_rule_id}
         Pattern: {candidate.pattern}
-        Name: {candidate.name}
         Explanation: {candidate.explanation}
-        Usage: {candidate.usage}
         """
         for candidate in grammar_candidates
     )
