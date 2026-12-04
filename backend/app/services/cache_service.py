@@ -16,7 +16,7 @@ async def upsert_extraction(collection: AsyncCollection, url: str, text: str):
         "content": text
     })
 
-    document = extraction.model_dump(by_alias=True)
+    document = extraction.model_dump(mode="json", by_alias=True)
     document.pop("_id")
 
     await collection.update_one(
@@ -47,7 +47,7 @@ async def upsert_analysis(collection: AsyncCollection, url: str, analyses: list[
         "analyses": analyses
     })
 
-    document = analysis.model_dump(by_alias=True)
+    document = analysis.model_dump(mode="json", by_alias=True)
     document.pop("_id")
 
     await collection.update_one(
