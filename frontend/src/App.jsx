@@ -76,9 +76,35 @@ const App = () => {
                 {analyses.map((analysis, index) => (
                     <li key={index}>
                         <h3>{analysis.sentence}</h3>
-                        <p>HSK {analysis.hsk_level}</p>
-                        <p>Pattern: {analysis.pattern}</p>
-                        <p>{analysis.explanation}</p>
+
+                        {analysis.grammar_rule_id && (
+                            <div>
+                                <p>Grammar Rule ID: {analysis.grammar_rule_id}</p>
+                                <p>Pattern: {analysis.pattern}</p>
+                                <p>Name: {analysis.name}</p>
+
+                                {analysis.hsk_level && (
+                                    <p>HSK {analysis.hsk_level}</p>
+                                )}
+
+                                <p>Explanation: {analysis.explanation}</p>
+                                <p>Usage: {analysis.usage}</p>
+
+                                {analysis.examples.length > 0 && (
+                                    <div>
+                                        <h4>Examples:</h4>
+                                        <ul>
+                                            {analysis.examples.map((example, example_index) => (
+                                                <li key={example_index}>
+                                                    <p>{example.chinese}</p>
+                                                    <p>{example.translation}</p>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </li>
                 ))}
             </ul>
