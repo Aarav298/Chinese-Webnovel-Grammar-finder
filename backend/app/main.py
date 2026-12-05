@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.models.analysis import AnalyzeRequest, AnalyzeResponse, AnalyzeUrlRequest
-from app.services.analysis_service import analyze_text
+from app.services.analysis_service import analyze_text_response
 from app.services.gemini_service import AnalysisUnavailableError
 from app.services.extraction_service import extract_chapter_text, ChapterExtractionError, UnsupportedChapterUrlError
 from app.services.chapter_service import analyze_chapter
@@ -42,7 +42,7 @@ def health():
 async def analyze(body: AnalyzeRequest, http_request: Request):
     collection = http_request.app.state.mongodb["grammar_rules"]
     try:
-        return await analyze_text(collection, body.text)
+        return await analyze_text_response(collection, body.text)
     except AnalysisUnavailableError:
         raise HTTPException(
             status_code=503,

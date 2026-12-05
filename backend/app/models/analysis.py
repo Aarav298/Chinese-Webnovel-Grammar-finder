@@ -18,8 +18,11 @@ class SentenceAnalysis(BaseModel):
     usage: str | None = Field(default=None, description="How the rule is used")
     examples: list[GrammarExample] = Field(default_factory=list)
 
+class SentenceAnalysisResponse(SentenceAnalysis):
+    tokens: list[str] = Field(default_factory=list)
+
 class AnalyzeResponse(BaseModel):
-    analyses: list[SentenceAnalysis] = Field(description="A list of all the sentences and the grammar points in them")
+    analyses: list[SentenceAnalysisResponse] = Field(description="A list of all the sentences and the grammar points in them")
 
 class GrammarSelection(BaseModel):
     sentence: str = Field(description="The original sentence", min_length=1)
