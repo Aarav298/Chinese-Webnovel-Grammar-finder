@@ -1,4 +1,4 @@
-from app.services.segmentation_service import segment_text
+from backend.app.services.sentence_segmentation_service import segment_text
 
 def test_segment_text_normal():
     sentence = "我喜欢苹果"

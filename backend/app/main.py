@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.models.analysis import AnalyzeRequest, AnalyzeResponse, AnalyzeUrlRequest
+from app.models.chapter import Chapter
 from app.services.analysis_service import analyze_text_response
 from app.services.gemini_service import AnalysisUnavailableError
 from app.services.extraction_service import extract_chapter_text, ChapterExtractionError, UnsupportedChapterUrlError
@@ -49,7 +50,7 @@ async def analyze(body: AnalyzeRequest, http_request: Request):
             detail="Analysis service is temporarily unavailable"
         )
 
-@app.post("/analyze-url", response_model=AnalyzeResponse)
+@app.post("/analyze-url", response_model=Chapter)
 async def analyze_url(body: AnalyzeUrlRequest, http_request: Request):
     grammar_collection = http_request.app.state.mongodb["grammar_rules"]
     chapters_collection = http_request.app.state.mongodb["chapters"]

@@ -17,7 +17,7 @@ client = genai.Client(
     api_key = os.environ["GEMINI_API_KEY"]
 )
 
-async def generate_analysis(text: str, grammar_candidates: list[GrammarRule]) -> GrammarSelectionResponse:
+async def generate_analysis(sentences: list[list[dict[str, str | int]]], grammar_candidates: list[GrammarRule]) -> GrammarSelectionResponse:
     grammar_candidates_text = "\n".join(
         f"""
         ID: {candidate.grammar_rule_id}
@@ -38,9 +38,7 @@ Follow these instructions:
 - Analyze the passage sentence by sentence.
 - Select the single most educationally useful grammar pattern in that sentence.
 - Prefer meaningful grammatical constructions over trivial observations.
-- Preserve each original Chinese sentence.
 - Choose the most suitable grammar point from the available list of grammar candidates.
-- Return the original sentence exactly as it appears in the passage.
 - Return the matching grammar_rule_id, or null if no candidate matches.
 - Do this for each sentence in the passage.
 - You MUST select an ID exactly as provided in the grammar candidates.
@@ -49,7 +47,7 @@ Follow these instructions:
 - Return exactly one analysis per sentence, including sentences for which no candidate matches.
 
 Chinese passage:
-{text}
+{sentences}
 
 Grammar candidates:
 {grammar_candidates_text}
