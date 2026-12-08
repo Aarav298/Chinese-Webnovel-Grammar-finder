@@ -1,10 +1,13 @@
 import {useState} from 'react';
+import ChapterReader from './components/ChapterReader';
+import './App.css'
 
 const App = () => {
     const [text, setText] = useState("");
     const [url, setUrl] = useState("");
     const [loading, setLoading] = useState(false);
     const [analyses, setAnalyses] = useState([]);
+    const [chapter, setChapter] = useState(null);
     const [error, setError] = useState("");
 
     const handleSubmit = async (e, isUrlRequest) => {
@@ -12,6 +15,7 @@ const App = () => {
         setLoading(true);
         setError("");
         setAnalyses([]);
+        setChapter(null);
         
         try {
             let response;
@@ -23,6 +27,15 @@ const App = () => {
                     },
                     body: JSON.stringify({'url': url})
                 })
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || "Request failed");
+                }
+
+                const result = await response.json();
+                setChapter(result)
+
             }
             else {
                 response = await fetch('http://127.0.0.1:8000/analyze', {
@@ -32,15 +45,15 @@ const App = () => {
                     },
                     body: JSON.stringify({'text': text})
                 })
-            }
 
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.detail || "Request failed");
-            }
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || "Request failed");
+                }
 
-            const result = await response.json();
-            setAnalyses(result.analyses);
+                const result = await response.json();
+                setAnalyses(result.analyses);
+            }
 
         } catch (error) {
             setError(error.message);
@@ -69,6 +82,10 @@ const App = () => {
                     <h2>Error:</h2>
                     <p>{error}</p>
                 </div>
+            )}
+
+            {chapter !== null && (
+                <ChapterReader chapter={chapter} />
             )}
 
             <h2>Analyses:</h2>
