@@ -1,5 +1,6 @@
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 import ChapterReader from './components/ChapterReader';
+import {importDictionary, getInstalledDictionaryVersion} from './services/dictionaryDatabase';
 import './App.css'
 
 const App = () => {
@@ -9,6 +10,39 @@ const App = () => {
     const [analyses, setAnalyses] = useState([]);
     const [chapter, setChapter] = useState(null);
     const [error, setError] = useState("");
+    const [dictionaryLoading, setDictionaryLoading] = useState(false);
+    const [dictionaryError, setDictionaryError] = useState("");
+
+    useEffect(() => {
+        const initializeDictionary = async () => {
+            setDictionaryLoading(true);
+
+            try {
+                const installedVersion = await getInstalledDictionaryVersion();
+
+                if (installedVersion !== null) {
+                    return;
+                }
+
+                const response = await fetch('http://localhost:8000/dictionary');
+
+                if (!response.ok) {
+                    throw new Error(`Error: ${response.status}`);
+                }
+
+                const dataset = await response.json();
+                
+                await importDictionary(dataset);
+            } catch (error) {
+                setDictionaryError(error.message);
+            } finally {
+                setDictionaryLoading(false);
+            }
+
+        }
+
+        initializeDictionary();
+    }, []);
 
     const handleSubmit = async (e, isUrlRequest) => {
         e.preventDefault();
@@ -87,44 +121,6 @@ const App = () => {
             {chapter !== null && (
                 <ChapterReader chapter={chapter} />
             )}
-
-            <h2>Analyses:</h2>
-            <ul>
-                {analyses.map((analysis, index) => (
-                    <li key={index}>
-                        <h3>{analysis.sentence}</h3>
-
-                        {analysis.grammar_rule_id && (
-                            <div>
-                                <p>Grammar Rule ID: {analysis.grammar_rule_id}</p>
-                                <p>Pattern: {analysis.pattern}</p>
-                                <p>Name: {analysis.name}</p>
-
-                                {analysis.hsk_level && (
-                                    <p>HSK {analysis.hsk_level}</p>
-                                )}
-
-                                <p>Explanation: {analysis.explanation}</p>
-                                <p>Usage: {analysis.usage}</p>
-
-                                {analysis.examples.length > 0 && (
-                                    <div>
-                                        <h4>Examples:</h4>
-                                        <ul>
-                                            {analysis.examples.map((example, example_index) => (
-                                                <li key={example_index}>
-                                                    <p>{example.chinese}</p>
-                                                    <p>{example.translation}</p>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </li>
-                ))}
-            </ul>
         </div>
     )
 }

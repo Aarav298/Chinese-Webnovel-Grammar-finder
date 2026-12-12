@@ -1,7 +1,13 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+
+from pathlib import Path
+
 from app.models.analysis import AnalyzeRequest, AnalyzeResponse, AnalyzeUrlRequest
 from app.models.chapter import Chapter
+
 from app.services.analysis_service import analyze_text_response
 from app.services.gemini_service import AnalysisUnavailableError
 from app.services.extraction_service import extract_chapter_text, ChapterExtractionError, UnsupportedChapterUrlError
@@ -27,6 +33,7 @@ async def lifespan(app: FastAPI):
         print("MongoDB connection closed")
 
 app = FastAPI(lifespan=lifespan)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -35,9 +42,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 @app.get('/health')
 def health():
     return {'status':'OK'}
+
+@app.get('/dictionary')
+async def get_dictionary():
+    dictionary_path = Path(__file__).resolve().parents[1] / "data" / "dictionary" / "dictionary.json"
+    return FileResponse(dictionary_path, media_type="application/json")
 
 @app.post("/analyze", response_model= AnalyzeResponse)
 async def analyze(body: AnalyzeRequest, http_request: Request):

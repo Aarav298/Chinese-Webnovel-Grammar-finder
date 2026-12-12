@@ -27,3 +27,21 @@
 .chapter-sentence {
     display: inline;
 }
+
+.reader-info-panel {
+    position: sticky;
+    top: 16px;
+    z-index: 10;
+
+    max-width: 760px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+
+    margin: 16px auto;
+    padding: 20px;
+
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
