@@ -7,11 +7,13 @@ from pathlib import Path
 
 from app.models.analysis import AnalyzeRequest, AnalyzeResponse, AnalyzeUrlRequest
 from app.models.chapter import Chapter
+from app.models.transcript import TranscriptTrackResponse, Transcript, TranscriptTrackRequest, TranscriptSelectionRequest
 
 from app.services.analysis_service import analyze_text_response
 from app.services.gemini_service import AnalysisUnavailableError
-from app.services.extraction_service import extract_chapter_text, ChapterExtractionError, UnsupportedChapterUrlError
+from app.services.extraction_service import ChapterExtractionError, UnsupportedChapterUrlError
 from app.services.chapter_service import analyze_chapter
+from app.services.video.youtube_transcript_service import get_video_subtitles, get_youtube_transcript, InvalidYouTubeUrlError, TranscriptUnavailableError, TranscriptExtractionError, TranscriptLanguageNotFoundError
 
 from contextlib import asynccontextmanager
 from app.database import create_mongodb_client, get_database_name
@@ -89,4 +91,44 @@ async def analyze_url(body: AnalyzeUrlRequest, http_request: Request):
         raise HTTPException(
             status_code=503,
             detail="Analysis service is temporarily unavailable"
+        )
+
+@app.post("/video/subtitles", response_model=TranscriptTrackResponse)
+async def get_subtitle_tracks(request: TranscriptTrackRequest):
+    try:
+        return get_video_subtitles(request.url)
+    
+    except InvalidYouTubeUrlError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+    except TranscriptUnavailableError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc)
+        )
+
+    except TranscriptExtractionError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=str(exc)
+        )
+
+@app.post("/video/subtitles/select", response_model=Transcript)
+async def get_transcript(request: TranscriptSelectionRequest):
+    try:
+        return get_youtube_transcript(request.video_id, request.language_code, request.is_generated)
+
+    except TranscriptLanguageNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc)
+        )
+
+    except TranscriptExtractionError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=str(exc)
         )
